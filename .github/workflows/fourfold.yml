@@ -1,0 +1,46 @@
+name: Build Fourfold
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "fourfold/**"
+      - ".github/workflows/fourfold.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Installer le compilateur ARM
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-arm-none-eabi libnewlib-arm-none-eabi
+
+      - name: Preparer le jeu
+        run: |
+          cp -r sdk/template games/fourfold
+          mkdir -p games/fourfold/src
+          cp fourfold/main.c games/fourfold/src/main.c
+          find games/fourfold -type f
+          cat games/fourfold/Makefile
+
+      - name: Compiler
+        shell: bash
+        run: make -C games/fourfold 2>&1 | tee build.log
+
+      - name: Recuperer le resultat
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fourfold
+          path: |
+            games/fourfold/**/*.nwa
+            build.log
