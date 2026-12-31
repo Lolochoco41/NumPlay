@@ -40,41 +40,226 @@ typedef struct {
 } Room;
 
 /* ---------- Rooms ---------- */
+#define M MOSS
+#define S STONE
+#define G GATE
+
+/* 1. First Turn */
 static const Box b1[] = {
-  {STONE, 1,0,2, 4,4,2}, {MOSS, 1,4,2, 4,1,2},
-  {STONE, 9,0,4, 2,4,3}, {MOSS, 9,4,4, 2,1,3},
-};
+  {S,1,0,2,4,4,2}, {M,1,4,2,4,1,2}, {S,9,0,4,2,4,3}, {M,9,4,4,2,1,3} };
 static const Item i1[] = { {GEM,4,5,2}, {EXIT,10,5,6} };
 
+/* 2. The Winding Tower (also the title screen) */
 static const Box b2[] = {
-  {MOSS,  2,0,2, 8,1,8},
-  {STONE, 4,1,4, 4,8,4}, {MOSS, 4,9,4, 4,1,4},
-  {MOSS,  6,2,3, 2,1,1}, {MOSS, 9,4,3, 1,1,1},
-  {MOSS,  9,6,5, 1,1,2}, {MOSS, 9,8,8, 1,1,1},
-};
+  {M,2,0,2,8,1,8}, {S,4,1,4,4,8,4}, {M,4,9,4,4,1,4}, {M,6,2,3,2,1,1},
+  {M,9,4,3,1,1,1}, {M,9,6,5,1,1,2}, {M,9,8,8,1,1,1} };
 static const Item i2[] = { {GEM,8,1,8}, {GEM,9,5,3}, {EXIT,4,10,7} };
 
+/* 3. Gatehouse */
 static const Box b3[] = {
-  {MOSS,  1,0,5, 9,1,1},
-  {STONE, 6,0,2, 1,5,3},
-  {GATE,  6,1,5, 1,4,1},
-  {MOSS,  3,0,8, 1,1,2},
-  {MOSS,  8,2,3, 1,1,1},
-};
+  {M,1,0,5,9,1,1}, {S,6,0,2,1,5,3}, {G,6,1,5,1,4,1},
+  {M,3,0,8,1,1,2}, {M,8,2,3,1,1,1} };
 static const Item i3[] = {
-  {SWITCH,3,1,9}, {GEM,7,1,5}, {GEM,8,3,3}, {EXIT,9,1,5}
-};
+  {SWITCH,3,1,9}, {GEM,7,1,5}, {GEM,8,3,3}, {EXIT,9,1,5} };
+
+/* 4. Depth Is a Rumour */
+static const Box b4[] = {
+  {M,0,0,5,3,1,1}, {M,4,1,9,2,1,1}, {M,7,3,1,1,1,1}, {M,9,4,6,2,1,1} };
+static const Item i4[] = { {GEM,7,4,1}, {EXIT,10,5,6} };
+
+/* 5. The Broken Bridge */
+static const Box b5[] = {
+  {M,0,3,5,2,1,1}, {S,2,3,9,1,1,1}, {S,3,3,1,1,1,1}, {S,4,3,7,1,1,1},
+  {M,5,3,11,1,1,1}, {S,6,3,3,1,1,1}, {S,7,3,8,1,1,1}, {M,8,3,0,1,1,1},
+  {S,9,3,6,1,1,1}, {M,10,3,4,2,1,1} };
+static const Item i5[] = { {GEM,5,4,11}, {GEM,8,4,0}, {EXIT,11,4,4} };
+
+/* 6. Corner Stone */
+static const Box b6[] = {
+  {M,0,1,1,4,1,1}, {M,9,2,3,1,1,4}, {M,5,4,10,3,1,1} };
+static const Item i6[] = { {GEM,9,3,6}, {EXIT,5,5,10} };
+
+/* 7. Behind the Curtain */
+static const Box b7[] = {
+  {M,1,0,4,10,1,4}, {S,3,1,4,7,5,1}, {S,10,1,6,1,2,1}, {M,11,4,6,1,1,1} };
+static const Item i7[] = { {GEM,5,1,6}, {EXIT,4,6,4} };
+
+/* 8. Zigzag */
+static const Box b8[] = {
+  {M,1,0,1,2,1,2}, {M,10,1,4,1,1,2}, {M,7,3,11,2,1,1},
+  {M,1,5,8,1,1,2}, {M,3,7,1,3,1,1} };
+static const Item i8[] = { {GEM,7,4,11}, {GEM,1,6,8}, {EXIT,5,8,1} };
+
+/* 9. The Quiet Gate */
+static const Box b9[] = {
+  {M,0,0,5,12,1,1}, {G,7,1,5,1,3,1}, {M,3,1,7,1,1,2} };
+static const Item i9[] = { {SWITCH,3,2,8}, {GEM,9,1,5}, {EXIT,11,1,5} };
+
+/* 10. The Low Road */
+static const Box b10[] = {
+  {M,1,0,2,10,1,1}, {S,3,2,2,7,1,1}, {M,11,4,4,1,1,3} };
+static const Item i10[] = { {GEM,6,1,2}, {GEM,3,3,2}, {EXIT,11,5,6} };
+
+/* 11. Four Pillars */
+static const Box b11[] = {
+  {S,1,0,1,2,2,2}, {S,9,0,3,2,4,2}, {S,6,0,9,2,6,2},
+  {S,1,0,6,2,8,2}, {M,4,9,1,4,1,2} };
+static const Item i11[] = { {GEM,9,4,4}, {GEM,6,6,9}, {EXIT,7,10,1} };
+
+/* 12. Crossroads */
+static const Box b12[] = {
+  {M,0,2,0,2,1,1}, {S,2,2,6,1,1,1}, {S,3,2,2,1,1,1}, {M,4,2,9,1,1,1},
+  {S,5,2,3,2,1,1}, {M,10,2,4,1,1,1}, {S,8,2,5,1,1,1}, {S,11,2,6,1,1,1},
+  {S,9,2,7,1,1,1}, {S,7,2,8,1,1,1}, {S,10,2,9,1,1,1}, {M,7,2,10,1,1,2} };
+static const Item i12[] = { {GEM,4,3,9}, {GEM,10,3,4}, {EXIT,7,3,11} };
+
+/* 13. Hopscotch */
+static const Box b13[] = {
+  {M,1,1,1,2,1,2}, {S,4,1,8,1,1,1}, {S,7,1,2,1,1,1},
+  {S,10,1,10,1,1,1}, {S,2,1,10,1,1,1}, {M,6,3,5,1,1,1} };
+static const Item i13[] = {
+  {GEM,4,2,8}, {GEM,7,2,2}, {GEM,10,2,10}, {GEM,2,2,10}, {EXIT,6,4,5} };
+
+/* 14. The Caged Door */
+static const Box b14[] = {
+  {M,1,0,8,4,1,1}, {M,8,0,8,3,1,3}, {G,8,1,8,3,2,3},
+  {M,10,1,5,1,1,2}, {M,8,3,2,1,1,1} };
+static const Item i14[] = { {SWITCH,10,2,5}, {GEM,8,4,2}, {EXIT,9,1,9} };
+
+/* 15. The Long Way Down */
+static const Box b15[] = {
+  {M,0,9,0,3,1,1}, {M,11,7,2,1,1,2}, {M,8,5,11,2,1,1},
+  {M,0,3,8,1,1,2}, {M,2,1,3,3,1,1} };
+static const Item i15[] = {
+  {GEM,11,8,3}, {GEM,8,6,11}, {GEM,0,4,8}, {EXIT,4,2,3} };
+
+/* 16. The Lighthouse */
+static const Box b16[] = {
+  {M,3,0,3,6,1,1}, {S,5,0,5,2,9,2}, {M,9,2,5,1,1,1},
+  {M,8,4,7,1,1,1}, {M,6,6,8,1,1,1} };
+static const Item i16[] = { {GEM,9,3,5}, {GEM,6,7,8}, {EXIT,5,9,5} };
+
+/* 17. Two Faces */
+static const Box b17[] = {
+  {M,0,2,5,3,1,1}, {S,4,2,0,1,1,1}, {S,4,2,11,1,1,1},
+  {M,9,3,1,1,1,1}, {M,9,3,9,1,1,1}, {M,1,5,7,2,1,1} };
+static const Item i17[] = { {GEM,9,4,1}, {EXIT,1,6,7} };
+
+/* 18. Hollow House */
+static const Box b18[] = {
+  {M,2,0,2,8,1,8}, {S,4,1,4,5,3,1}, {S,4,1,8,5,3,1}, {S,4,1,5,1,3,3},
+  {S,8,1,5,1,3,1}, {S,8,1,7,1,3,1}, {S,9,1,9,1,2,1} };
+static const Item i18[] = { {GEM,5,1,7}, {GEM,7,1,5}, {EXIT,4,4,4} };
+
+/* 19. Switchback */
+static const Box b19[] = {
+  {M,1,0,1,1,1,10}, {G,1,1,7,1,3,1}, {S,3,2,2,1,1,1}, {S,5,4,1,1,1,1} };
+static const Item i19[] = {
+  {SWITCH,5,5,1}, {GEM,3,3,2}, {GEM,1,1,9}, {EXIT,1,1,10} };
+
+/* 20. Impossible Stairs */
+static const Box b20[] = {
+  {M,0,0,5,2,1,1}, {S,2,1,10,1,1,1}, {S,3,2,1,1,1,1}, {M,4,3,8,1,1,1},
+  {S,5,4,3,1,1,1}, {S,6,5,11,1,1,1}, {S,10,6,10,1,1,1}, {M,1,7,9,1,1,1},
+  {S,8,8,8,1,1,1}, {M,3,9,7,1,1,1} };
+static const Item i20[] = { {GEM,4,4,8}, {GEM,1,8,9}, {EXIT,3,10,7} };
+
+/* 21. The Moat */
+static const Box b21[] = {
+  {M,0,0,0,12,1,1}, {M,0,0,11,12,1,1}, {M,0,0,1,1,1,10},
+  {M,11,0,1,1,1,10}, {S,8,1,0,1,2,1}, {S,5,1,5,2,4,2} };
+static const Item i21[] = { {GEM,11,1,11}, {GEM,0,1,11}, {EXIT,5,5,5} };
+
+/* 22. The Shut Eye */
+static const Box b22[] = {
+  {M,0,3,0,2,1,1}, {S,3,4,6,1,1,1}, {M,10,5,8,1,1,1},
+  {M,5,5,9,3,1,1}, {G,5,6,9,3,2,1}, {S,2,7,10,1,1,1} };
+static const Item i22[] = {
+  {SWITCH,10,6,8}, {GEM,3,5,6}, {GEM,2,8,10}, {EXIT,7,6,9} };
+
+/* 23. Skyline */
+static const Box b23[] = {
+  {S,0,0,0,2,2,2}, {S,3,0,9,2,4,2}, {S,9,0,6,2,6,2}, {S,6,0,2,2,8,2},
+  {G,6,8,2,2,2,2}, {M,5,7,9,1,1,1}, {S,1,0,5,2,10,2} };
+static const Item i23[] = {
+  {GEM,4,4,10}, {GEM,10,6,6}, {SWITCH,5,8,9}, {EXIT,1,10,5} };
+
+/* 24. Needle's Eye */
+static const Box b24[] = {
+  {S,6,0,0,1,9,7}, {S,6,0,8,1,9,4}, {S,6,0,7,1,4,1}, {S,6,5,7,1,4,1},
+  {M,1,0,2,4,1,1}, {M,3,2,4,1,1,1}, {M,2,3,6,4,1,2},
+  {M,7,3,7,2,1,1}, {M,10,5,9,1,1,3} };
+static const Item i24[] = { {GEM,5,4,6}, {GEM,10,6,9}, {EXIT,10,6,11} };
+
+/* 25. Eight Winds */
+static const Box b25[] = {
+  {M,5,0,5,2,1,2}, {S,8,1,2,1,1,1}, {S,3,2,4,1,1,1}, {M,1,3,10,1,1,1},
+  {S,8,4,8,1,1,1}, {S,10,5,0,1,1,1}, {M,2,6,2,1,1,1}, {S,4,7,9,1,1,1},
+  {M,9,8,7,1,1,1}, {M,6,9,1,2,1,1} };
+static const Item i25[] = {
+  {GEM,1,4,10}, {GEM,2,7,2}, {GEM,9,9,7}, {EXIT,6,10,1} };
+
+/* 26. The Far Side */
+static const Box b26[] = {
+  {S,0,0,6,2,10,1}, {S,3,0,6,9,10,1}, {S,2,0,6,1,1,1}, {G,2,1,6,1,1,1},
+  {S,2,2,6,1,8,1}, {M,1,0,2,4,1,4}, {M,1,0,7,3,1,3}, {M,6,2,4,1,1,1},
+  {M,8,4,1,1,1,1}, {M,10,6,3,1,1,1}, {M,5,2,8,1,1,1}, {M,7,4,10,1,1,1},
+  {M,9,6,9,2,1,1} };
+static const Item i26[] = {
+  {SWITCH,8,5,1}, {GEM,10,7,3}, {GEM,7,5,10}, {EXIT,10,7,9} };
+
+/* 27. Fourfold (final) */
+static const Box b27[] = {
+  {M,4,0,2,4,1,1}, {S,4,0,4,4,9,4}, {G,4,9,4,4,2,4}, {M,9,2,4,1,1,1},
+  {M,10,4,6,1,1,1}, {M,9,6,8,1,1,1}, {M,7,8,9,1,1,1}, {M,5,8,10,1,1,1},
+  {M,3,8,8,1,1,1}, {M,2,8,6,1,1,1}, {M,1,8,4,1,1,1} };
+static const Item i27[] = {
+  {GEM,9,3,4}, {GEM,9,7,8}, {GEM,5,9,10}, {GEM,2,9,6},
+  {SWITCH,1,9,4}, {EXIT,5,9,5} };
+
+/* Themes: sky, stone, moss */
+#define DAWN   0x3A6F, 0x9CD3, 0x5DEB
+#define DUSK   0x4150, 0xB48D, 0xE5A8
+#define NIGHT  0x2947, 0x7BD1, 0x4D99
+#define FROST  0x5D1A, 0xAD9A, 0xE77E
+#define EMBER  0x5104, 0x8B2C, 0xF4A7
+#define ORCHID 0x4A10, 0x9C16, 0xDC98
 
 #define LEN(a) (sizeof(a) / sizeof((a)[0]))
+#define ROOM(id, name, hint, x, y, z, theme) \
+  {name, hint, b##id, LEN(b##id), i##id, LEN(i##id), x, y, z, theme}
+
 static const Room rooms[] = {
-  {"First Turn", "SHIFT/ALPHA: turn. Far can become near.",
-   b1, LEN(b1), i1, LEN(i1), 1,5,2, 0x3A6F, 0x9CD3, 0x5DEB},
-  {"The Winding Tower", "Climb, turn, climb again.",
-   b2, LEN(b2), i2, LEN(i2), 2,1,3, 0x4150, 0xB48D, 0xE5A8},
-  {"Gatehouse", "Something hides behind the path. OK: use",
-   b3, LEN(b3), i3, LEN(i3), 1,1,5, 0x2947, 0x7BD1, 0x4D99},
+  ROOM(1, "First Turn", "SHIFT/ALPHA: turn. Far can become near.", 1,5,2, DAWN),
+  ROOM(2, "The Winding Tower", "Climb, turn, climb again.", 2,1,3, DUSK),
+  ROOM(3, "Gatehouse", "Something hides behind the path. OK: use", 1,1,5, NIGHT),
+  ROOM(4, "Depth Is a Rumour", "If it lines up, you can land on it.", 0,1,5, DAWN),
+  ROOM(5, "The Broken Bridge", "Broken from every side but one.", 0,4,5, DAWN),
+  ROOM(6, "Corner Stone", "Too far? Look from another side.", 0,2,1, DAWN),
+  ROOM(7, "Behind the Curtain", "Walls have a back, too.", 1,1,4, DAWN),
+  ROOM(8, "Zigzag", "One turn for every jump.", 1,1,1, DUSK),
+  ROOM(9, "The Quiet Gate", "The switch sits off the path.", 0,1,5, DUSK),
+  ROOM(10, "The Low Road", "Under first, then over.", 1,1,2, DUSK),
+  ROOM(11, "Four Pillars", "Each pillar has one close neighbour.", 1,2,1, DUSK),
+  ROOM(12, "Crossroads", "Two bridges share these stones.", 0,3,0, FROST),
+  ROOM(13, "Hopscotch", "Take them in any order.", 1,2,1, FROST),
+  ROOM(14, "The Caged Door", "The way out is inside the cage.", 1,1,8, FROST),
+  ROOM(15, "The Long Way Down", "Turn before you drop.", 0,10,0, FROST),
+  ROOM(16, "The Lighthouse", "Go around the light to reach it.", 3,1,3, FROST),
+  ROOM(17, "Two Faces", "The nearest stone wins. Which is nearest?", 0,3,5, NIGHT),
+  ROOM(18, "Hollow House", "Every house has a door.", 2,1,2, NIGHT),
+  ROOM(19, "Switchback", "Up for the switch, back for the gate.", 1,1,1, NIGHT),
+  ROOM(20, "Impossible Stairs", "Two flights, one corner.", 0,1,5, NIGHT),
+  ROOM(21, "The Moat", "The island is not as far as it looks.", 0,1,0, ORCHID),
+  ROOM(22, "The Shut Eye", "Open it, then find the way back.", 0,4,0, ORCHID),
+  ROOM(23, "Skyline", "One rooftop is locked.", 0,2,0, ORCHID),
+  ROOM(24, "Needle's Eye", "Keep the wall behind the stones.", 1,1,2, ORCHID),
+  ROOM(25, "Eight Winds", "Do not look down.", 5,1,5, EMBER),
+  ROOM(26, "The Far Side", "The other half is behind the wall.", 1,1,2, EMBER),
+  ROOM(27, "Fourfold", "All four sides, one last time.", 4,1,2, EMBER),
 };
 #define NROOMS ((int)LEN(rooms))
+static int pick;                         /* room chosen on the title */
 
 /* ---------- State ---------- */
 static uint8_t world[H][N][N];                 /* [y][z][x] */
@@ -403,8 +588,14 @@ static void bar(int y, const char *s) {
 
 static void hud(void) {
   if (mode == TITLE) {
+    char s[48] = "OK: start  < > Room 00 ";
+    int n = 23;
+    s[20] = '0' + (pick + 1) / 10;
+    s[21] = '0' + (pick + 1) % 10;
+    for (const char *c = rooms[pick].name; *c && n < 44; c++) s[n++] = *c;
+    s[n] = 0;
     bar(0, "FOURFOLD - a small world with four sides");
-    bar(224, "OK: start   HOME: quit");
+    bar(224, s);
   } else if (mode == PAUSE) {
     bar(0, "PAUSED   Arrows: move/jump  SHIFT/ALPHA: turn");
     bar(224, "OK: resume   BACK: title");
@@ -490,16 +681,18 @@ static void update(eadk_keyboard_state_t held, eadk_keyboard_state_t hit) {
 
   if (mode == TITLE) {
     if ((tick & 3) == 0) angle = (angle + 1) & 31;
-    if (ok) { load_room(0); set_mode(PLAY); }
+    int move = DOWN(hit, eadk_key_right) - DOWN(hit, eadk_key_left);
+    if (move) { pick = (pick + move + NROOMS) % NROOMS; hud(); }
+    if (ok) { load_room(pick); set_mode(PLAY); }
     return;
   }
   if (mode == PAUSE) {
     if (ok) set_mode(PLAY);
-    else if (back) { load_room(1); set_mode(TITLE); }
+    else if (back) { pick = roomId; load_room(1); set_mode(TITLE); }
     return;
   }
   if (mode == END) {
-    if (ok) { load_room(1); set_mode(TITLE); }
+    if (ok) { pick = 0; load_room(1); set_mode(TITLE); }
     return;
   }
   if (back) { set_mode(PAUSE); return; }
