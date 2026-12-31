@@ -28,7 +28,7 @@ const uint32_t eadk_api_level
 
 enum { AIR, STONE, MOSS, GATE, GRASS };        /* GRASS: drawing only */
 enum { GEM, SWITCH, EXIT };
-enum { TITLE, PLAY, PAUSE, END };
+enum { TITLE, MENU, PLAY, PAUSE, END };
 enum { DAWN, DUSK, NIGHT, FROST, EMBER, ORCHID };
 
 typedef struct { uint8_t type, x, y, z, w, h, d; } Box;
@@ -40,16 +40,16 @@ typedef struct {
   uint8_t sx, sy, sz, theme;
 } Room;
 
-/* ---------- Themes ---------- */
+/* ---------- Themes: sky top, sky bottom, porcelain, clay, plants ---------- */
 #define RGB(r, g, b) ((uint16_t)((((r) >> 3) << 11) | (((g) >> 2) << 5) | ((b) >> 3)))
 typedef struct { uint16_t top, bottom, stone, earth, grass; bool stars; } Theme;
 static const Theme themes[6] = {
-  {RGB(70,150,230), RGB(190,235,245), RGB(214,200,176), RGB(168,104,60),  RGB(112,190,60),  false},
-  {RGB(70,50,120),  RGB(250,150,110), RGB(176,120,130), RGB(120,70,80),   RGB(220,170,60),  false},
-  {RGB(12,14,40),   RGB(50,70,140),   RGB(110,100,170), RGB(74,62,120),   RGB(70,170,120),  true},
-  {RGB(100,150,220),RGB(220,238,250), RGB(170,190,215), RGB(110,130,170), RGB(236,244,252), false},
-  {RGB(40,12,24),   RGB(220,90,40),   RGB(120,90,90),   RGB(90,50,50),    RGB(240,130,50),  true},
-  {RGB(40,110,130), RGB(250,190,210), RGB(190,160,200), RGB(130,90,130),  RGB(230,110,170), false},
+  {RGB(255,150,110), RGB(255,232,190), RGB(226,236,246), RGB(204,92,62),  RGB(20,170,160),  false},
+  {RGB(120,40,90),   RGB(255,170,90),  RGB(250,214,180), RGB(150,60,70),  RGB(240,90,100),  false},
+  {RGB(8,24,44),     RGB(20,96,110),   RGB(90,150,170),  RGB(44,74,100),  RGB(250,180,80),  true},
+  {RGB(150,190,200), RGB(250,244,232), RGB(120,170,190), RGB(80,104,130), RGB(240,120,110), false},
+  {RGB(30,16,20),    RGB(190,50,40),   RGB(222,196,170), RGB(110,50,44),  RGB(255,170,50),  true},
+  {RGB(240,130,150), RGB(255,226,170), RGB(250,240,225), RGB(170,80,100), RGB(60,110,170),  false},
 };
 
 /* ---------- Handmade rooms ---------- */
@@ -268,7 +268,7 @@ static const Room rooms[] = {
   ROOM(27, "Fourfold", "All four sides, all at once.", 4,1,2, EMBER),
 };
 #define NHAND ((int)LEN(rooms))
-#define NGEN 120
+#define NGEN 123
 #define NROOMS (NHAND + NGEN)
 
 /* ---------- State ---------- */
@@ -536,13 +536,13 @@ static void set_item(int i, int kind, int at) {
 }
 
 static void generate(int lv) {
-  static const char *const adj[12] = {
+  static const char *const adj[13] = {
     "Amber", "Silent", "Drifting", "Crooked", "Hidden", "Pale",
-    "Broken", "Distant", "Sunken", "Twisted", "Burning", "Last"};
+    "Broken", "Distant", "Sunken", "Twisted", "Burning", "Last", "Golden"};
   static const char *const noun[10] = {
     "Steps", "Garden", "Arches", "Ledge", "Terrace",
     "Spire", "Reef", "Passage", "Court", "Crown"};
-  strcpy(genName, adj[lv / 10 % 12]);
+  strcpy(genName, adj[lv / 10 % 13]);
   strcat(genName, " ");
   strcat(genName, noun[lv % 10]);
   genRoom.name = genName;
@@ -598,13 +598,15 @@ static void generate(int lv) {
 }
 
 /* ---------- Colours and textures ---------- */
+#define NVAR 4                                 /* textures per material */
 static uint8_t hType[H][COLS], hShade[H][COLS], hTex[H][COLS], hZ[H][COLS];
 static eadk_color_t strip[320 * 16];
-static uint16_t pal[5][8][7];
+static uint16_t pal[5][8][8];
 static uint16_t skyLine[208], cloudLine[208], farLine[208];
-static uint8_t tex[5][16][16];
+static uint8_t tex[5][NVAR][16][16];
 static int cachedAngle = -1;
 static float ca, sa;
+static const uint8_t wave[16] = {0,0,1,1,2,2,2,1,1,0,0,0,1,1,1,0};
 
 static uint16_t mix(uint16_t a, uint16_t b, int k) {      /* k / 64 */
   int r = ((a >> 11) * (64 - k) + (b >> 11) * k) >> 6;
@@ -613,7 +615,18 @@ static uint16_t mix(uint16_t a, uint16_t b, int k) {      /* k / 64 */
   return (r << 11) | (g << 5) | l;
 }
 
+/* Stable random number for a block: same block, same look, every view. */
+static uint32_t cell_hash(int x, int y, int z) {
+  uint32_t h = (uint32_t)x * 374761393u + (uint32_t)y * 668265263u +
+               (uint32_t)z * 2246822519u + (uint32_t)roomId * 3266489917u;
+  h = (h ^ (h >> 13)) * 1274126177u;
+  return h ^ (h >> 16);
+}
+
 static void load_theme(const Theme *th) {
+  static const uint16_t gold[6] = {
+    RGB(250,196,60), RGB(255,214,90), RGB(255,206,80),
+    RGB(232,170,50), RGB(255,220,110), RGB(240,180,50)};
   for (int y = 0; y < 208; y++) {
     skyLine[y] = mix(th->top, th->bottom, y * 64 / 208);
     cloudLine[y] = mix(skyLine[y], 0xFFFF, th->stars ? 7 : 26);
@@ -622,36 +635,93 @@ static void load_theme(const Theme *th) {
   const uint16_t body[5] = {0, th->stone, th->earth, RGB(200,70,90), th->earth};
   uint16_t shadow = mix(th->top, 0, 24);
   for (int t = 1; t < 5; t++) {
-    const uint16_t c[7] = {
+    const uint16_t c[8] = {
       mix(body[t], 0, 34), mix(body[t], 0, 16), body[t],
       mix(body[t], 0xFFFF, 18), mix(th->grass, 0, 22), th->grass,
-      mix(th->grass, 0xFFFF, 22)};
+      mix(th->grass, 0xFFFF, 22), gold[th - themes]};
     for (int s = 0; s < 8; s++)
-      for (int i = 0; i < 7; i++) pal[t][s][i] = mix(c[i], shadow, s * 6);
+      for (int i = 0; i < 8; i++) pal[t][s][i] = mix(c[i], shadow, s * 4);
   }
 }
 
-static void make_textures(void) {
-  static const uint8_t fringe[16] = {4,5,5,3,3,4,6,6,5,3,4,4,5,7,5,3};
-  static const uint8_t wave[16] = {0,0,1,1,2,2,2,1,1,0,0,0,1,1,1,0};
-  for (int y = 0; y < 16; y++)
-    for (int x = 0; x < 16; x++) {
-      int s = 2;
-      if (y == 7 || y == 15 || x == (y < 7 ? 15 : 7)) s = 1;
-      else if (y == 0 || y == 8 || x == (y < 7 ? 0 : 8)) s = 3;
-      if ((y == 3 && (x == 4 || x == 5)) || (y == 11 && x == 12) ||
-          (y == 12 && x == 2)) s = 1;
-      int v = (y + wave[x]) % 6;
-      int e = v == 0 ? 1 : v == 1 ? 3 : 2;
-      if ((x * 7 + y * 11) % 29 == 0) e = 0;
-      int bars = (x & 3) == 0 ? 0 : (x & 3) == 1 ? 3 : 2;
-      if (y == 3 || y == 12) bars = 1;
-      int f = fringe[x];
-      tex[STONE][y][x] = s;
-      tex[MOSS][y][x] = e;
-      tex[GATE][y][x] = bars;
-      tex[GRASS][y][x] = y > f ? e : y == f ? 0 : y == 0 ? 6 : y == f-1 ? 4 : 5;
+static int iabs(int v) { return v < 0 ? -v : v; }
+
+/* 0-3: material dark to light, 4-6: plants dark to light, 7: gold */
+static int stone_px(int v, int x, int y) {
+  static const uint8_t crack[16] = {9,9,8,8,7,8,9,10,10,9,8,7,7,6,6,5};
+  static const uint8_t arc[8] = {0,1,2,3,3,2,1,0};
+  int edge = (x == 15 || y == 15) ? 1 : (x == 0 || y == 0) ? 3 : 2;
+  if (v == 0) {                                /* glazed tile */
+    if (x > 1 && x < 8 && y > 1 && x + y < 10 && x + y > 7) return 3;
+    return edge;
+  }
+  if (v == 1) {                                /* overlapping scales */
+    int ox = (x + ((y >> 2) & 1) * 4) & 7, oy = y & 3;
+    if (oy == arc[ox]) return 1;
+    return (oy == 0 && (ox == 3 || ox == 4)) ? 3 : 2;
+  }
+  if (v == 2) {                                /* crack mended with gold */
+    if (x == crack[y] || (y == 7 && x > 10 && x < 14)) return 7;
+    if (x == crack[y] + 1) return 1;
+    return edge;
+  }
+  int dx = 2 * x - 15, dy = 2 * y - 15;        /* painted sun */
+  int q = dx * dx + dy * dy;
+  if (q <= 18) return 7;
+  if (q >= 82 && q <= 130) return 7;
+  if (q < 82 && (iabs(dx) == iabs(dy) || iabs(dx) == 1 || iabs(dy) == 1))
+    return 1;
+  return edge;
+}
+
+static int earth_px(int v, int x, int y) {
+  if (v == 1) {                                /* pebbles */
+    static const uint8_t at[4][2] = {{4,4}, {11,6}, {6,11}, {13,13}};
+    for (int i = 0; i < 4; i++) {
+      int dx = x - at[i][0], dy = y - at[i][1], q = dx * dx + dy * dy;
+      if (q <= 2) return dx + dy > 0 ? 2 : 3;
+      if (q <= 5) return dx + dy > 0 ? 0 : 1;
     }
+  }
+  if (v == 2) {                                /* buried roots */
+    int a = 4 + wave[y], b = 11 - wave[(y + 5) & 15];
+    if (x == a || (x == b && y < 11)) return 0;
+    if (x == a + 1 || (x == b + 1 && y < 11)) return 1;
+  }
+  if (v == 3) {                                /* small crystals */
+    int m = iabs(x - 5) + iabs(y - 10), n = iabs(x - 11) + iabs(y - 9);
+    if (m <= 2 || n <= 1) return 7;
+    if (m == 3 || n == 2) return 0;
+  }
+  int s = (y + wave[x]) % 6;
+  if ((x * 7 + y * 11) % 29 == 0) return 0;
+  return s == 0 ? 1 : s == 1 ? 3 : 2;
+}
+
+static int gate_px(int v, int x, int y) {
+  int m = iabs(2 * x - 15) + iabs(2 * y - 15);
+  if ((v & 1) && m <= 8) return m <= 4 ? 7 : 0;
+  if (y == 3 || y == 12) return 1;
+  return (x & 3) == 0 ? 0 : (x & 3) == 1 ? 3 : 2;
+}
+
+static int grass_px(int v, int x, int y) {
+  static const uint8_t fringe[16] = {4,5,5,3,3,4,6,6,5,3,4,4,5,7,5,3};
+  int f = fringe[(x + v * 5) & 15] + (v == 2 ? 2 : 0);
+  if (y > f) return earth_px(v, x, y);
+  if (v == 3 && ((x == 4 && y == 1) || (x == 11 && y == 2))) return 7;
+  return y == f ? 0 : y == 0 ? 6 : y == f - 1 ? 4 : 5;
+}
+
+static void make_textures(void) {
+  for (int v = 0; v < NVAR; v++)
+    for (int y = 0; y < 16; y++)
+      for (int x = 0; x < 16; x++) {
+        tex[STONE][v][y][x] = stone_px(v, x, y);
+        tex[MOSS][v][y][x] = earth_px(v, x, y);
+        tex[GATE][v][y][x] = gate_px(v, x, y);
+        tex[GRASS][v][y][x] = grass_px(v, x, y);
+      }
 }
 
 /* ---------- Rendering: cached orthographic raycaster ---------- */
@@ -664,6 +734,8 @@ static float sin32(int a) {
 }
 
 static void build_hits(int a) {
+  /* Weighted choice: plain textures are more common than special ones. */
+  static const uint8_t pickVar[8] = {0,0,0,1,1,1,2,3};
   sa = sin32(a);
   ca = sin32(a + 8);
   float dx = -sa, dz = ca;
@@ -694,9 +766,10 @@ static void build_hits(int a) {
           if (!b || hType[y][col]) continue;
           if (b == MOSS && (y == H - 1 || !world[y + 1][iz][ix])) b = GRASS;
           bool under = y == 0 || !world[y - 1][iz][ix];
+          int v = pickVar[cell_hash(ix, y, iz) & 7];
           hType[y][col] = b;
           hShade[y][col] = sh;
-          hTex[y][col] = texx | (under ? 32 : 0);
+          hTex[y][col] = texx | (under ? 32 : 0) | (v << 6);
           hZ[y][col] = (uint8_t)(t * 8);
           left--;
         }
@@ -735,6 +808,20 @@ static void dot(int x, int y, int size, uint16_t color, int band) {
       if (i >= 0 && i < 320 && j >= 0 && j < 16) strip[j * 320 + i] = color;
 }
 
+/* Soft light disc: strength k in the middle, k / 3 around it. */
+static void glow(int cx, int cy, int rad, uint16_t color, int k, int band) {
+  for (int j = 0; j < 16; j++) {
+    int dy = band * 16 + j - cy;
+    if (dy < -rad || dy > rad) continue;
+    for (int dx = -rad; dx <= rad; dx++) {
+      int x = cx + dx, q = dx * dx + dy * dy;
+      if (x < 0 || x >= 320 || q > rad * rad) continue;
+      eadk_color_t *o = &strip[j * 320 + x];
+      *o = mix(*o, color, q * 2 <= rad * rad ? k : k / 3);
+    }
+  }
+}
+
 static void backdrop(int band) {
   int y0 = band * 16;
   for (int y = 0; y < 16; y++) {
@@ -743,6 +830,8 @@ static void backdrop(int band) {
     for (int x = 0; x < 320; x++) o[x] = c;
   }
   bool stars = themes[room->theme].stars;
+  glow((290 + angle * 20) % 640 - 40, 44, 22,
+       stars ? RGB(225,230,255) : RGB(255,248,205), 50, band);
   for (int i = 0; i < 28; i++) {
     if (stars) {
       if (((tick >> 4) + i) % 7)
@@ -759,12 +848,15 @@ static void backdrop(int band) {
     if (a >= b) continue;
     int x = (q->x + angle * 20 + (q->far ? 0 : tick >> 3)) % 640;
     if (x + q->w > 640) x -= 640;
-    int x1 = x + q->w;
-    if (x < 0) x = 0;
-    if (x1 > 320) x1 = 320;
     for (int y = a; y < b; y++) {
+      int row = y0 + y - q->y;
+      int cut = q->far ? 0 : (row == 0 || row == q->h - 1) ? 3 : row == 1;
+      int from = x + cut, to = x + q->w - cut;
+      if (from < 0) from = 0;
+      if (to > 320) to = 320;
       uint16_t c = q->far ? farLine[y0 + y] : cloudLine[y0 + y];
-      for (int k = x; k < x1; k++) strip[y * 320 + k] = c;
+      if (row == 0) c = mix(c, 0xFFFF, 12);
+      for (int k = from; k < to; k++) strip[y * 320 + k] = c;
     }
   }
 }
@@ -790,12 +882,65 @@ static const char *const sprExit[14] = {
   "okxxxxxxko", "okxxxxxxko", "okxxxxxxko", "okxxxxxxko", "okxxxxxxko",
   "okxxxxxxko", "okxxxxxxko", "okxxxxxxko", "oooooooooo"
 };
+
+/* Scenery. Capital letters and 'w' take their colours from the theme. */
+static const char *const artFlower[7] = {
+  "..AAA..", ".AAlAA.", "..AAA..", "...G...", ".L.G.L.", "..LGL..",
+  "...G..."
+};
+static const char *const artFern[6] = {
+  "..L.....L..", ".LGL...LGL.", "L.DGL.LGD.L", "...DGLGD...",
+  "....DGD....", ".....D....."
+};
+static const char *const artMushroom[7] = {
+  "..AAAA..", ".AAlAAA.", "AAAAAlAA", "wwwwwwww", "...ll...", "...ly...",
+  "..wlyw.."
+};
+static const char *const artPebbles[4] = {
+  "...ww.....", "..wWWw....", ".wWWWWw.w.", "wWWWWWwwWw"
+};
+static const char *const artLantern[14] = {
+  "...oo...", "..owwo..", ".owWWwo.", "owwwwwwo", ".oFFFFo.", ".oFllFo.",
+  ".oFFFFo.", "owwwwwwo", "..oWwo..", "..oWwo..", "..oWwo..", "..oWwo..",
+  ".oWWwwo.", "owwwwwwo"
+};
+static const char *const artTree[18] = {
+  "......LLL......", ".....LLGGG.....", "....LLGGGGD....",
+  "...LGGGGGGDD...", ".....DGGGD.....", "....LLGGGGD....",
+  "...LLGGGGGDD...", "..LGGGGGGGGDD..", "....DDGGGDD....",
+  "...LLGGGGGGD...", "..LLGGGGGGGDD..", ".LGGGGGGGGGGDD.",
+  "..DDDDDDDDDDD..", "......EBB......", "......EBB......",
+  "......EBB......", "......EBB......", ".....EEBBB....."
+};
+static const char *const artCrystal[9] = {
+  "....A....", "...lAA...", "...lAA...", ".A.lAA...", "lAAlAA.A.",
+  "lAAlAAlAA", "lAAlAAlAA", ".lAAAAAA.", "..oooooo."
+};
+static const char *const artVine[12] = {
+  "..D..", "..G..", ".LG..", "..G..", "..GL.", "..D..",
+  ".LG..", "..G..", "..GA.", "..D..", ".LG..", "..L.."
+};
+static const char *const artRoots[8] = {
+  "..B...B..", "..B...BB.", "..BB...B.", "...B...B.",
+  "...B..BB.", "..BB..B..", "..B......", "..B......"
+};
+
+enum { FLOWER, FERN, MUSHROOM, PEBBLES, LANTERN, TREE, CRYSTAL,
+       VINE, ROOTS, NONE };
+static const struct { const char *const *rows; uint8_t h; } art[] = {
+  {artFlower, 7}, {artFern, 6}, {artMushroom, 7}, {artPebbles, 4},
+  {artLantern, 14}, {artTree, 18}, {artCrystal, 9}, {artVine, 12},
+  {artRoots, 8},
+};
+
 static bool lit;   /* switch on, or exit open, for the sprite being drawn */
+static int tint;   /* distance shade of the scenery being drawn */
 
 static uint16_t ink(char c) {
   switch (c) {
     case 'o': return RGB(24,20,36);
     case 'y': return RGB(255,222,170);
+    case 'e': return tick % 96 < 4 ? RGB(225,180,130) : RGB(24,20,36);
     case 'h': return RGB(40,150,140);
     case 't': return RGB(150,225,90);
     case 's': return RGB(240,96,80);
@@ -806,13 +951,24 @@ static uint16_t ink(char c) {
     case 'r': return lit ? RGB(70,240,70) : RGB(250,60,50);
     case 'x': return !lit ? RGB(60,50,76)
                    : (tick >> 3) & 1 ? RGB(255,240,150) : RGB(255,210,110);
+    case 'F': return (tick >> 2) & 1 ? RGB(255,220,110) : RGB(255,180,70);
+    case 'D': return pal[GRASS][tint][4];
+    case 'G': return pal[GRASS][tint][5];
+    case 'L': return pal[GRASS][tint][6];
+    case 'A': return pal[GRASS][tint][7];
+    case 'B': return pal[MOSS][tint][0];
+    case 'E': return pal[MOSS][tint][2];
+    case 'w': return pal[STONE][tint][1];
+    case 'W': return pal[STONE][tint][3];
     default:  return RGB(24,20,36);
   }
 }
 
 static void sprite(const char *const *rows, int h, int cx, int top,
                    int depth, bool flip, bool ghost, int band) {
-  int w = (int)strlen(rows[0]), y0 = band * 16, r = H - 1 - band;
+  int y0 = band * 16, r = H - 1 - band;
+  if (top >= y0 + 16 || top + h <= y0) return;
+  int w = (int)strlen(rows[0]);
   for (int j = 0; j < h; j++) {
     int y = top + j - y0;
     if (y < 0 || y >= 16) continue;
@@ -839,6 +995,95 @@ static bool all_gems(void) {
   return true;
 }
 
+/* ---------- Scenery: placed automatically, never solid ---------- */
+#define MAXDECO 64
+typedef struct { int16_t sx, top; uint8_t x, z, kind, dep, tint, flip; } Deco;
+static Deco deco[MAXDECO];
+static int ndeco;
+
+static void add_deco(int x, int z, int top, int kind, bool flip) {
+  if (ndeco >= MAXDECO) return;
+  Deco *q = &deco[ndeco++];
+  q->x = x;
+  q->z = z;
+  q->top = top;
+  q->kind = kind;
+  q->flip = flip;
+}
+
+static bool reserved(int x, int y, int z) {
+  if (x == room->sx && y == room->sy && z == room->sz) return true;
+  for (int i = 0; i < room->nitem; i++) {
+    const Item *it = &room->items[i];
+    if (it->x == x && it->y == y && it->z == z) return true;
+  }
+  return false;
+}
+
+static void place_deco(void) {
+  static const uint8_t onEarth[16] = {
+    FLOWER, FLOWER, FERN, FERN, MUSHROOM, PEBBLES, TREE, TREE,
+    LANTERN, NONE, NONE, NONE, NONE, NONE, NONE, NONE};
+  static const uint8_t onStone[16] = {
+    LANTERN, PEBBLES, PEBBLES, CRYSTAL, FERN, NONE, NONE, NONE,
+    NONE, NONE, NONE, NONE, NONE, NONE, NONE, NONE};
+  ndeco = 0;
+  for (int y = 0; y < H; y++)
+    for (int z = 0; z < N; z++)
+      for (int x = 0; x < N; x++) {
+        int t = world[y][z][x];
+        if (t != MOSS && t != STONE) continue;
+        uint32_t h = cell_hash(x, y, z);
+        bool flip = h >> 20 & 1;
+        if (y > 0 && !world[y - 1][z][x] && (h >> 12 & 3) == 0)
+          add_deco(x, z, (H - y) * 16, t == MOSS ? ROOTS : VINE, flip);
+        if (y + 1 >= H || world[y + 1][z][x] || reserved(x, y + 1, z)) continue;
+        int kind = (t == MOSS ? onEarth : onStone)[h >> 4 & 15];
+        if (kind == TREE && (y + 2 >= H || world[y + 2][z][x])) kind = FERN;
+        if (kind != NONE)
+          add_deco(x, z, (H - 1 - y) * 16 - art[kind].h, kind, flip);
+      }
+}
+
+static void project_deco(void) {
+  for (int i = 0; i < ndeco; i++) {
+    Deco *q = &deco[i];
+    int sx, dep;
+    project(q->x * T + T / 2, q->z * T + T / 2, &sx, &dep);
+    int s = (dep - 24) / 19;
+    q->sx = sx;
+    q->dep = dep;
+    q->tint = s < 0 ? 0 : s > 7 ? 7 : s;
+  }
+}
+
+static void draw_deco(int band) {
+  for (int i = 0; i < ndeco; i++) {
+    const Deco *q = &deco[i];
+    tint = q->tint;
+    sprite(art[q->kind].rows, art[q->kind].h, q->sx, q->top, q->dep,
+           q->flip, false, band);
+    if (q->kind != LANTERN) continue;
+    int cy = q->top + 5, r = H - 1 - cy / 16;
+    if (cy < 0 || r < 0 || q->sx < 0 || q->sx >= 320) continue;
+    if (hType[r][q->sx] && hZ[r][q->sx] < q->dep) continue;
+    glow(q->sx, cy, 13 + ((tick >> 3) & 1), RGB(255,200,90), 18, band);
+  }
+  tint = 0;
+}
+
+static void draw_moths(int band) {
+  for (int i = 0; i < 3; i++) {
+    int x = (tick + i * 190) % 560 - 20;
+    int y = 40 + i * 48 + wave[(x >> 2) & 15] * 3;
+    int flap = (tick >> 2) & 1;
+    uint16_t c = pal[GRASS][0][7];
+    dot(x, y, 1, RGB(24,20,36), band);
+    dot(x - 2, y - 1 - flap, 2, c, band);
+    dot(x + 1, y - 1 - flap, 2, c, band);
+  }
+}
+
 static void draw_blocks(int r) {
   static const uint8_t tuft[16] = {0,2,0,0,3,1,0,0,0,4,2,0,0,1,3,0};
   const uint8_t *ht = hType[r], *hs = hShade[r], *hx = hTex[r];
@@ -849,7 +1094,10 @@ static void draw_blocks(int r) {
       if (!t) continue;
       int s = hs[c];
       if (y == 15 && (hx[c] & 32)) s = 7;
-      o[c] = pal[t][s][tex[t][y][hx[c] & 15]];
+      /* Shadow cast by a closer block just above. */
+      if (y < 4 && r + 1 < H && hType[r+1][c] && hZ[r+1][c] + 6 < hZ[r][c])
+        s = s > 5 ? 7 : s + 2;
+      o[c] = pal[t][s][tex[t][hx[c] >> 6][y][hx[c] & 15]];
     }
   }
   if (r == 0) return;
@@ -857,21 +1105,33 @@ static void draw_blocks(int r) {
   for (int c = 0; c < COLS; c++) {
     if (hType[r-1][c] != GRASS) continue;
     if (ht[c] && hZ[r][c] <= hZ[r-1][c]) continue;
-    int n = tuft[hTex[r-1][c] & 15];
+    int g = hTex[r-1][c];
+    int n = tuft[((g & 15) + (g >> 6) * 5) & 15];
     for (int k = 1; k <= n; k++)
       strip[(16 - k) * 320 + c] = pal[GRASS][hShade[r-1][c]][k == n ? 6 : 5];
+  }
+}
+
+/* Refreshes everything that depends on the room or the camera angle. */
+static void prepare_view(void) {
+  if (cachedAngle < 0) place_deco();           /* new room or open gate */
+  if (cachedAngle != angle) {
+    build_hits(angle);
+    project_deco();
   }
 }
 
 static void draw_world(bool showPlayer) {
   static const int8_t fdx[8] = {0,2,3,2,0,-2,-3,-2};
   static const int8_t fdy[8] = {-3,-2,0,2,3,2,0,-2};
-  if (cachedAngle != angle) build_hits(angle);
+  prepare_view();
   bool open = all_gems();
 
   for (int band = 0; band < H; band++) {
     backdrop(band);
     draw_blocks(H - 1 - band);
+    draw_deco(band);
+    draw_moths(band);
     for (int i = 0; i < room->nitem; i++) {
       const Item *it = &room->items[i];
       bool on = got >> i & 1;
@@ -932,15 +1192,19 @@ static void hud(void) {
   char s[48];
   int n = 0;
   if (mode == TITLE) {
-    bar(0, "FOURFOLD   Left/right: 1   Up/down: 10");
-    n = append(s, n, "OK: play  Room ");
+    bar(0, "FOURFOLD - a small world with four sides");
+    bar(224, "OK: choose a room   HOME: quit");
+  } else if (mode == MENU) {
+    bar(0, "CHOOSE A ROOM   Arrows: move   OK: play");
+    n = append(s, n, "Room ");
     n = append_number(s, n, pick + 1);
     n = append(s, n, "  ");
-    append(s, n, pick < NHAND ? rooms[pick].name : "Shifting Isles");
+    n = append(s, n, pick < NHAND ? rooms[pick].name : "Shifting Isles");
+    append(s, n, "  BACK: title");
     bar(224, s);
   } else if (mode == PAUSE) {
     bar(0, "PAUSED   Arrows: move/jump  SHIFT/ALPHA: turn");
-    bar(224, "OK: resume  DOWN: room start  BACK: title");
+    bar(224, "OK: resume  DOWN: room start  BACK: rooms");
   } else if (mode == END) {
     bar(0, "The four sides are one again. Well done!");
     bar(224, "OK: title   HOME: quit");
@@ -986,6 +1250,162 @@ static void load_room(int id) {
 
 static void set_mode(int m) { mode = m; hud(); }
 
+/* ---------- Room menu ---------- */
+#define PER_ROW 10
+#define ROWS ((NROOMS + PER_ROW - 1) / PER_ROW)
+#define SHOWN 3                                /* rows visible at once */
+#define ROW_H 56
+#define WIN_Y 20
+#define WIN_H (SHOWN * ROW_H)
+#define TILE_W 26
+#define TILE_H 40
+#define BW 40                                  /* blurred picture size */
+#define BH 26
+
+static uint16_t blurMap[BH][BW];
+static int topRow, scrollPx, repeatTime;
+static bool menuDirty;
+
+static int clampi(int v, int lo, int hi) {
+  return v < lo ? lo : v > hi ? hi : v;
+}
+
+/* Shrinks the current scene to 40 x 26, then softens and darkens it. */
+static void capture_blur(void) {
+  prepare_view();
+  for (int band = 0; band < H; band++) {
+    backdrop(band);
+    draw_blocks(H - 1 - band);
+    draw_deco(band);
+    for (int gy = 0; gy < 2; gy++)
+      for (int gx = 0; gx < BW; gx++) {
+        int r = 32, g = 32, b = 32;
+        for (int y = 0; y < 8; y++)
+          for (int x = 0; x < 8; x++) {
+            uint16_t c = strip[(gy * 8 + y) * 320 + gx * 8 + x];
+            r += c >> 11;
+            g += (c >> 5) & 63;
+            b += c & 31;
+          }
+        blurMap[band * 2 + gy][gx] =
+          ((r >> 6) << 11) | ((g >> 6) << 5) | (b >> 6);
+      }
+  }
+  for (int pass = 0; pass < 2; pass++) {
+    memcpy(strip, blurMap, sizeof blurMap);    /* strip: scratch space */
+    for (int y = 0; y < BH; y++)
+      for (int x = 0; x < BW; x++) {
+        int r = 4, g = 4, b = 4;
+        for (int j = -1; j <= 1; j++)
+          for (int i = -1; i <= 1; i++) {
+            uint16_t c = strip[clampi(y + j, 0, BH - 1) * BW +
+                               clampi(x + i, 0, BW - 1)];
+            r += c >> 11;
+            g += (c >> 5) & 63;
+            b += c & 31;
+          }
+        blurMap[y][x] = ((r / 9) << 11) | ((g / 9) << 5) | (b / 9);
+      }
+  }
+  for (int y = 0; y < BH; y++)
+    for (int x = 0; x < BW; x++)
+      blurMap[y][x] = mix(blurMap[y][x], RGB(24,20,36), 20);
+}
+
+/* Smoothly enlarges the blurred picture into the strip. */
+static void draw_blur(int band) {
+  uint16_t line[BW];
+  for (int y = 0; y < 16; y++) {
+    int sy = band * 16 + y + 4;
+    int a = clampi(sy / 8 - 1, 0, BH - 1), b = clampi(sy / 8, 0, BH - 1);
+    for (int g = 0; g < BW; g++)
+      line[g] = mix(blurMap[a][g], blurMap[b][g], (sy & 7) * 8);
+    eadk_color_t *o = &strip[y * 320];
+    for (int x = 0; x < 320; x++) {
+      int sx = x + 4;
+      int l = clampi(sx / 8 - 1, 0, BW - 1), r = clampi(sx / 8, 0, BW - 1);
+      o[x] = mix(line[l], line[r], (sx & 7) * 8);
+    }
+  }
+}
+
+/* Filled rectangle, clipped to the scrolling window. */
+static void box(int x, int y, int w, int h, uint16_t color, int band) {
+  int a = clampi(y, WIN_Y, WIN_Y + WIN_H) - band * 16;
+  int b = clampi(y + h, WIN_Y, WIN_Y + WIN_H) - band * 16;
+  if (a < 0) a = 0;
+  if (b > 16) b = 16;
+  for (int j = a; j < b; j++)
+    for (int i = x; i < x + w; i++) strip[j * 320 + i] = color;
+}
+
+static void draw_number(int v, int cx, int y, uint16_t color, int band) {
+  static const uint16_t digits[10] = {         /* 3 x 5 pixels each */
+    0x7B6F, 0x2C97, 0x73E7, 0x73CF, 0x5BC9,
+    0x79CF, 0x79EF, 0x7249, 0x7BEF, 0x7BCF};
+  int n = v > 99 ? 3 : v > 9 ? 2 : 1;
+  int x = cx - (n * 8 - 2) / 2 + (n - 1) * 8;
+  for (; n > 0; n--, v /= 10, x -= 8)
+    for (int k = 0; k < 15; k++)
+      if (digits[v % 10] >> (14 - k) & 1)
+        box(x + k % 3 * 2, y + k / 3 * 2, 2, 2, color, band);
+}
+
+static void draw_tile(int id, int x, int y, int band) {
+  int theme = id < NHAND ? rooms[id].theme : (id - NHAND) / 20 % 6;
+  const Theme *th = &themes[theme];
+  uint16_t dark = RGB(24,20,36), gold = RGB(255,214,90);
+  bool sel = id == pick;
+  if (sel) box(x - 3, y - 3, TILE_W + 6, TILE_H + 6, gold, band);
+  box(x - 1, y - 1, TILE_W + 2, TILE_H + 2, dark, band);
+  for (int k = 0; k < 4; k++)
+    box(x, y + k * 7, TILE_W, 7, mix(th->top, th->bottom, k * 21), band);
+  box(x + 2 + id * 7 % 17, y + 22, 5, 6, th->stone, band);
+  box(x, y + 28, TILE_W, 3, th->grass, band);
+  box(x, y + 31, TILE_W, 9, th->earth, band);
+  box(x + 1, y + 4, TILE_W - 2, 14, dark, band);
+  draw_number(id + 1, x + TILE_W / 2, y + 6, sel ? gold : 0xFFFF, band);
+}
+
+static void draw_menu(void) {
+  if (!menuDirty) return;
+  menuDirty = false;
+  int first = scrollPx / ROW_H;
+  int thumb = WIN_H * SHOWN / ROWS;
+  int range = (ROWS - SHOWN) * ROW_H;
+  for (int band = 0; band < H; band++) {
+    draw_blur(band);
+    for (int row = first; row <= first + SHOWN && row < ROWS; row++) {
+      int y = WIN_Y + row * ROW_H - scrollPx + (ROW_H - TILE_H) / 2;
+      if (y - 3 >= band * 16 + 16 || y + TILE_H + 3 <= band * 16) continue;
+      for (int col = 0; col < PER_ROW; col++) {
+        int id = row * PER_ROW + col;
+        if (id < NROOMS) draw_tile(id, 6 + col * 30, y, band);
+      }
+    }
+    box(312, WIN_Y, 4, WIN_H, RGB(24,20,36), band);
+    box(312, WIN_Y + (WIN_H - thumb) * scrollPx / range, 4, thumb,
+        RGB(255,214,90), band);
+    eadk_display_push_rect((eadk_rect_t){0, 16 + band * 16, 320, 16}, strip);
+  }
+}
+
+static void follow_pick(void) {
+  int row = pick / PER_ROW;
+  if (row < topRow) topRow = row;
+  if (row >= topRow + SHOWN) topRow = row - SHOWN + 1;
+}
+
+static void open_menu(void) {
+  capture_blur();
+  follow_pick();
+  scrollPx = topRow * ROW_H;
+  repeatTime = 0;
+  menuDirty = true;
+  set_mode(MENU);
+}
+
+/* ---------- Items ---------- */
 static void touch_items(bool use) {
   int x = CELL(p.x), y = CELL(p.y), z = CELL(p.z);
   for (int i = 0; i < room->nitem; i++) {
@@ -1016,6 +1436,42 @@ static void touch_items(bool use) {
 /* ---------- Main loop ---------- */
 #define DOWN(s, k) eadk_keyboard_key_down((s), (k))
 
+static void update_menu(eadk_keyboard_state_t held, eadk_keyboard_state_t hit) {
+  int dx = DOWN(held, eadk_key_right) - DOWN(held, eadk_key_left);
+  int dy = DOWN(held, eadk_key_down) - DOWN(held, eadk_key_up);
+  bool pressed = DOWN(hit, eadk_key_right) || DOWN(hit, eadk_key_left) ||
+                 DOWN(hit, eadk_key_down) || DOWN(hit, eadk_key_up);
+
+  /* Move on press, then repeat while the key is held. */
+  if (pressed || (!dx && !dy)) repeatTime = 0; else repeatTime++;
+  if ((dx || dy) &&
+      (pressed || (repeatTime > 10 && repeatTime % 3 == 0))) {
+    pick = (pick + dx + NROOMS) % NROOMS;
+    if (dy) {
+      int row = (pick / PER_ROW + dy + ROWS) % ROWS;
+      pick = row * PER_ROW + pick % PER_ROW;
+      if (pick >= NROOMS) pick = NROOMS - 1;
+    }
+    follow_pick();
+    menuDirty = true;
+    hud();
+  }
+
+  int d = topRow * ROW_H - scrollPx;
+  if (d) {
+    scrollPx += d / 3 + (d > 0 ? 1 : -1);
+    menuDirty = true;
+  }
+
+  if (DOWN(hit, eadk_key_ok) || DOWN(hit, eadk_key_exe)) {
+    load_room(pick);
+    set_mode(PLAY);
+  } else if (DOWN(hit, eadk_key_back)) {
+    load_room(1);
+    set_mode(TITLE);
+  }
+}
+
 static void update(eadk_keyboard_state_t held, eadk_keyboard_state_t hit) {
   bool ok = DOWN(hit, eadk_key_ok) || DOWN(hit, eadk_key_exe);
   bool back = DOWN(hit, eadk_key_back);
@@ -1023,18 +1479,16 @@ static void update(eadk_keyboard_state_t held, eadk_keyboard_state_t hit) {
 
   if (mode == TITLE) {
     if ((tick & 3) == 0) angle = (angle + 1) & 31;
-    int move = DOWN(hit, eadk_key_right) - DOWN(hit, eadk_key_left)
-             + 10 * (DOWN(hit, eadk_key_up) - DOWN(hit, eadk_key_down));
-    if (move) { pick = (pick + move + NROOMS) % NROOMS; hud(); }
-    if (ok) { load_room(pick); set_mode(PLAY); }
+    if (ok) open_menu();
     return;
   }
+  if (mode == MENU) { update_menu(held, hit); return; }
   if (mode == PAUSE) {
     if (ok) set_mode(PLAY);
     else if (DOWN(hit, eadk_key_down)) {
       if (!rotDir) spawn();
       set_mode(PLAY);
-    } else if (back) { pick = roomId; load_room(1); set_mode(TITLE); }
+    } else if (back) { pick = roomId; open_menu(); }
     return;
   }
   if (mode == END) {
@@ -1077,7 +1531,8 @@ int main(int argc, char *argv[]) {
     } while (++steps < 3 && eadk_timing_millis() >= next);
 
     eadk_display_wait_for_vblank();
-    draw_world(mode == PLAY || mode == PAUSE);
+    if (mode == MENU) draw_menu();
+    else draw_world(mode == PLAY || mode == PAUSE);
 
     uint64_t t = eadk_timing_millis();
     if (t < next) eadk_timing_msleep((uint32_t)(next - t));
