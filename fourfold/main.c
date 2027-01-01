@@ -29,7 +29,7 @@ const uint32_t eadk_api_level
 enum { AIR, STONE, MOSS, GATE, GRASS };        /* GRASS: drawing only */
 enum { GEM, SWITCH, EXIT };
 enum { TITLE, MENU, PLAY, PAUSE, END };
-enum { DAWN, DUSK, NIGHT, FROST, EMBER, ORCHID };
+enum { LAGOON, ROSE, AMBER, CORAL, EMBER, INDIGO };
 
 typedef struct { uint8_t type, x, y, z, w, h, d; } Box;
 typedef struct { uint8_t kind, x, y, z; } Item;
@@ -42,14 +42,16 @@ typedef struct {
 
 /* ---------- Themes: sky top, sky bottom, porcelain, clay, plants ---------- */
 #define RGB(r, g, b) ((uint16_t)((((r) >> 3) << 11) | (((g) >> 2) << 5) | ((b) >> 3)))
-typedef struct { uint16_t top, bottom, stone, earth, grass; bool stars; } Theme;
+#define DAY_SKY   RGB(56,132,228), RGB(196,230,250)
+#define NIGHT_SKY RGB(8,12,36),    RGB(40,62,122)
+typedef struct { uint16_t top, bottom, stone, earth, grass; bool night; } Theme;
 static const Theme themes[6] = {
-  {RGB(255,150,110), RGB(255,232,190), RGB(226,236,246), RGB(204,92,62),  RGB(20,170,160),  false},
-  {RGB(120,40,90),   RGB(255,170,90),  RGB(250,214,180), RGB(150,60,70),  RGB(240,90,100),  false},
-  {RGB(8,24,44),     RGB(20,96,110),   RGB(90,150,170),  RGB(44,74,100),  RGB(250,180,80),  true},
-  {RGB(150,190,200), RGB(250,244,232), RGB(120,170,190), RGB(80,104,130), RGB(240,120,110), false},
-  {RGB(30,16,20),    RGB(190,50,40),   RGB(222,196,170), RGB(110,50,44),  RGB(255,170,50),  true},
-  {RGB(240,130,150), RGB(255,226,170), RGB(250,240,225), RGB(170,80,100), RGB(60,110,170),  false},
+  {DAY_SKY,   RGB(226,236,246), RGB(204,92,62),  RGB(20,170,160),  false},
+  {NIGHT_SKY, RGB(214,184,176), RGB(150,60,70),  RGB(240,90,100),  true},
+  {NIGHT_SKY, RGB(90,150,170),  RGB(64,84,120),  RGB(250,180,80),  true},
+  {DAY_SKY,   RGB(150,196,206), RGB(80,104,130), RGB(240,120,110), false},
+  {NIGHT_SKY, RGB(206,180,156), RGB(120,56,48),  RGB(255,170,50),  true},
+  {DAY_SKY,   RGB(250,240,225), RGB(170,80,100), RGB(60,90,170),   false},
 };
 
 /* ---------- Handmade rooms ---------- */
@@ -239,30 +241,30 @@ static const Item i27[] = {
   {name, hint, b##id, LEN(b##id), i##id, LEN(i##id), x, y, z, theme}
 
 static const Room rooms[] = {
-  ROOM(1, "First Turn", "SHIFT/ALPHA: turn. Far can become near.", 1,5,2, DAWN),
-  ROOM(2, "The Winding Tower", "Climb, turn, climb again.", 2,1,3, DUSK),
-  ROOM(3, "Gatehouse", "Something hides behind the path. OK: use", 1,1,5, NIGHT),
-  ROOM(4, "Depth Is a Rumour", "If it lines up, you can land on it.", 0,1,5, DAWN),
-  ROOM(5, "The Broken Bridge", "Broken from every side but one.", 0,4,5, DAWN),
-  ROOM(6, "Corner Stone", "Too far? Look from another side.", 0,2,1, DAWN),
-  ROOM(7, "Behind the Curtain", "Walls have a back, too.", 1,1,4, DAWN),
-  ROOM(8, "Zigzag", "One turn for every jump.", 1,1,1, DUSK),
-  ROOM(9, "The Quiet Gate", "The switch sits off the path.", 0,1,5, DUSK),
-  ROOM(10, "The Low Road", "Under first, then over.", 1,1,2, DUSK),
-  ROOM(11, "Four Pillars", "Each pillar has one close neighbour.", 1,2,1, DUSK),
-  ROOM(12, "Crossroads", "Two bridges share these stones.", 0,3,0, FROST),
-  ROOM(13, "Hopscotch", "Take them in any order.", 1,2,1, FROST),
-  ROOM(14, "The Caged Door", "The way out is inside the cage.", 1,1,8, FROST),
-  ROOM(15, "The Long Way Down", "Turn before you drop.", 0,10,0, FROST),
-  ROOM(16, "The Lighthouse", "Go around the light to reach it.", 3,1,3, FROST),
-  ROOM(17, "Two Faces", "The nearest stone wins. Which is nearest?", 0,3,5, NIGHT),
-  ROOM(18, "Hollow House", "Every house has a door.", 2,1,2, NIGHT),
-  ROOM(19, "Switchback", "Up for the switch, back for the gate.", 1,1,1, NIGHT),
-  ROOM(20, "Impossible Stairs", "Two flights, one corner.", 0,1,5, NIGHT),
-  ROOM(21, "The Moat", "The island is not as far as it looks.", 0,1,0, ORCHID),
-  ROOM(22, "The Shut Eye", "Open it, then find the way back.", 0,4,0, ORCHID),
-  ROOM(23, "Skyline", "One rooftop is locked.", 0,2,0, ORCHID),
-  ROOM(24, "Needle's Eye", "Keep the wall behind the stones.", 1,1,2, ORCHID),
+  ROOM(1, "First Turn", "SHIFT/ALPHA: turn. Far can become near.", 1,5,2, LAGOON),
+  ROOM(2, "The Winding Tower", "Climb, turn, climb again.", 2,1,3, ROSE),
+  ROOM(3, "Gatehouse", "Something hides behind the path. OK: use", 1,1,5, AMBER),
+  ROOM(4, "Depth Is a Rumour", "If it lines up, you can land on it.", 0,1,5, LAGOON),
+  ROOM(5, "The Broken Bridge", "Broken from every side but one.", 0,4,5, LAGOON),
+  ROOM(6, "Corner Stone", "Too far? Look from another side.", 0,2,1, LAGOON),
+  ROOM(7, "Behind the Curtain", "Walls have a back, too.", 1,1,4, LAGOON),
+  ROOM(8, "Zigzag", "One turn for every jump.", 1,1,1, ROSE),
+  ROOM(9, "The Quiet Gate", "The switch sits off the path.", 0,1,5, ROSE),
+  ROOM(10, "The Low Road", "Under first, then over.", 1,1,2, ROSE),
+  ROOM(11, "Four Pillars", "Each pillar has one close neighbour.", 1,2,1, ROSE),
+  ROOM(12, "Crossroads", "Two bridges share these stones.", 0,3,0, CORAL),
+  ROOM(13, "Hopscotch", "Take them in any order.", 1,2,1, CORAL),
+  ROOM(14, "The Caged Door", "The way out is inside the cage.", 1,1,8, CORAL),
+  ROOM(15, "The Long Way Down", "Turn before you drop.", 0,10,0, CORAL),
+  ROOM(16, "The Lighthouse", "Go around the light to reach it.", 3,1,3, CORAL),
+  ROOM(17, "Two Faces", "The nearest stone wins. Which is nearest?", 0,3,5, AMBER),
+  ROOM(18, "Hollow House", "Every house has a door.", 2,1,2, AMBER),
+  ROOM(19, "Switchback", "Up for the switch, back for the gate.", 1,1,1, AMBER),
+  ROOM(20, "Impossible Stairs", "Two flights, one corner.", 0,1,5, AMBER),
+  ROOM(21, "The Moat", "The island is not as far as it looks.", 0,1,0, INDIGO),
+  ROOM(22, "The Shut Eye", "Open it, then find the way back.", 0,4,0, INDIGO),
+  ROOM(23, "Skyline", "One rooftop is locked.", 0,2,0, INDIGO),
+  ROOM(24, "Needle's Eye", "Keep the wall behind the stones.", 1,1,2, INDIGO),
   ROOM(25, "Eight Winds", "Do not look down.", 5,1,5, EMBER),
   ROOM(26, "The Far Side", "The other half is behind the wall.", 1,1,2, EMBER),
   ROOM(27, "Fourfold", "All four sides, all at once.", 4,1,2, EMBER),
@@ -629,8 +631,8 @@ static void load_theme(const Theme *th) {
     RGB(232,170,50), RGB(255,220,110), RGB(240,180,50)};
   for (int y = 0; y < 208; y++) {
     skyLine[y] = mix(th->top, th->bottom, y * 64 / 208);
-    cloudLine[y] = mix(skyLine[y], 0xFFFF, th->stars ? 7 : 26);
-    farLine[y] = mix(skyLine[y], th->stone, 20);
+    cloudLine[y] = mix(skyLine[y], 0xFFFF, th->night ? 7 : 34);
+    farLine[y] = mix(skyLine[y], th->stone, th->night ? 12 : 20);
   }
   const uint16_t body[5] = {0, th->stone, th->earth, RGB(200,70,90), th->earth};
   uint16_t shadow = mix(th->top, 0, 24);
@@ -829,11 +831,11 @@ static void backdrop(int band) {
     uint16_t c = skyLine[y0 + y];
     for (int x = 0; x < 320; x++) o[x] = c;
   }
-  bool stars = themes[room->theme].stars;
+  bool night = themes[room->theme].night;
   glow((290 + angle * 20) % 640 - 40, 44, 22,
-       stars ? RGB(225,230,255) : RGB(255,248,205), 50, band);
+       night ? RGB(225,230,255) : RGB(255,244,180), 54, band);
   for (int i = 0; i < 28; i++) {
-    if (stars) {
+    if (night) {
       if (((tick >> 4) + i) % 7)
         dot(i * 97 % 320, i * 53 % 150, 1 + (i % 5 == 0), 0xE73C, band);
     } else {
@@ -1259,15 +1261,23 @@ static void set_mode(int m) { mode = m; hud(); }
 #define WIN_H (SHOWN * ROW_H)
 #define TILE_W 26
 #define TILE_H 40
+#define TILE_X(id) (6 + (id) % PER_ROW * 30)
 #define BW 40                                  /* blurred picture size */
 #define BH 26
 
 static uint16_t blurMap[BH][BW];
-static int topRow, scrollPx, repeatTime;
+static int topRow, repeatTime;
+static int scrollPos, curX, curY;              /* animated, in 1/16 px */
 static bool menuDirty;
 
 static int clampi(int v, int lo, int hi) {
   return v < lo ? lo : v > hi ? hi : v;
+}
+
+/* Fast start, soft landing; always ends exactly on the target. */
+static int ease(int v, int target) {
+  int d = target - v;
+  return iabs(d) < 12 ? target : v + d * 3 / 8;
 }
 
 /* Shrinks the current scene to 40 x 26, then softens and darkens it. */
@@ -1354,9 +1364,7 @@ static void draw_number(int v, int cx, int y, uint16_t color, int band) {
 static void draw_tile(int id, int x, int y, int band) {
   int theme = id < NHAND ? rooms[id].theme : (id - NHAND) / 20 % 6;
   const Theme *th = &themes[theme];
-  uint16_t dark = RGB(24,20,36), gold = RGB(255,214,90);
-  bool sel = id == pick;
-  if (sel) box(x - 3, y - 3, TILE_W + 6, TILE_H + 6, gold, band);
+  uint16_t dark = RGB(24,20,36);
   box(x - 1, y - 1, TILE_W + 2, TILE_H + 2, dark, band);
   for (int k = 0; k < 4; k++)
     box(x, y + k * 7, TILE_W, 7, mix(th->top, th->bottom, k * 21), band);
@@ -1364,12 +1372,26 @@ static void draw_tile(int id, int x, int y, int band) {
   box(x, y + 28, TILE_W, 3, th->grass, band);
   box(x, y + 31, TILE_W, 9, th->earth, band);
   box(x + 1, y + 4, TILE_W - 2, 14, dark, band);
-  draw_number(id + 1, x + TILE_W / 2, y + 6, sel ? gold : 0xFFFF, band);
+  draw_number(id + 1, x + TILE_W / 2, y + 6,
+              id == pick ? RGB(255,214,90) : 0xFFFF, band);
+}
+
+/* Hollow golden frame, drawn above the tiles while it slides. */
+static void draw_cursor(int scrollPx, int band) {
+  uint16_t gold = RGB(255,214,90);
+  int x = (curX >> 4) - 3;
+  int y = WIN_Y + (curY >> 4) - scrollPx + (ROW_H - TILE_H) / 2 - 3;
+  int w = TILE_W + 6, h = TILE_H + 6;
+  box(x + 1, y, w - 2, 2, gold, band);
+  box(x + 1, y + h - 2, w - 2, 2, gold, band);
+  box(x, y + 1, 2, h - 2, gold, band);
+  box(x + w - 2, y + 1, 2, h - 2, gold, band);
 }
 
 static void draw_menu(void) {
   if (!menuDirty) return;
   menuDirty = false;
+  int scrollPx = scrollPos >> 4;
   int first = scrollPx / ROW_H;
   int thumb = WIN_H * SHOWN / ROWS;
   int range = (ROWS - SHOWN) * ROW_H;
@@ -1377,12 +1399,13 @@ static void draw_menu(void) {
     draw_blur(band);
     for (int row = first; row <= first + SHOWN && row < ROWS; row++) {
       int y = WIN_Y + row * ROW_H - scrollPx + (ROW_H - TILE_H) / 2;
-      if (y - 3 >= band * 16 + 16 || y + TILE_H + 3 <= band * 16) continue;
+      if (y - 1 >= band * 16 + 16 || y + TILE_H + 1 <= band * 16) continue;
       for (int col = 0; col < PER_ROW; col++) {
         int id = row * PER_ROW + col;
-        if (id < NROOMS) draw_tile(id, 6 + col * 30, y, band);
+        if (id < NROOMS) draw_tile(id, TILE_X(id), y, band);
       }
     }
+    draw_cursor(scrollPx, band);
     box(312, WIN_Y, 4, WIN_H, RGB(24,20,36), band);
     box(312, WIN_Y + (WIN_H - thumb) * scrollPx / range, 4, thumb,
         RGB(255,214,90), band);
@@ -1396,10 +1419,23 @@ static void follow_pick(void) {
   if (row >= topRow + SHOWN) topRow = row - SHOWN + 1;
 }
 
+/* Slides the frame and the page towards the selected room. */
+static void animate_menu(void) {
+  int x = ease(curX, TILE_X(pick) * 16);
+  int y = ease(curY, pick / PER_ROW * ROW_H * 16);
+  int s = ease(scrollPos, topRow * ROW_H * 16);
+  if (x != curX || y != curY || s != scrollPos) menuDirty = true;
+  curX = x;
+  curY = y;
+  scrollPos = s;
+}
+
 static void open_menu(void) {
   capture_blur();
   follow_pick();
-  scrollPx = topRow * ROW_H;
+  scrollPos = topRow * ROW_H * 16;
+  curX = TILE_X(pick) * 16;
+  curY = pick / PER_ROW * ROW_H * 16;
   repeatTime = 0;
   menuDirty = true;
   set_mode(MENU);
@@ -1456,12 +1492,7 @@ static void update_menu(eadk_keyboard_state_t held, eadk_keyboard_state_t hit) {
     menuDirty = true;
     hud();
   }
-
-  int d = topRow * ROW_H - scrollPx;
-  if (d) {
-    scrollPx += d / 3 + (d > 0 ? 1 : -1);
-    menuDirty = true;
-  }
+  animate_menu();
 
   if (DOWN(hit, eadk_key_ok) || DOWN(hit, eadk_key_exe)) {
     load_room(pick);
